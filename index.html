@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Генератор надёжных паролей</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', Arial, sans-serif;
+      background: linear-gradient(135deg, #1e3c72, #2a5298);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .card {
+      background: #fff;
+      border-radius: 16px;
+      padding: 32px;
+      max-width: 460px;
+      width: 100%;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.3);
+    }
+    h1 {
+      font-size: 22px;
+      color: #1e3c72;
+      margin-bottom: 20px;
+      text-align: center;
+    }
+    .output {
+      background: #f4f6fb;
+      border: 2px solid #d9e1f2;
+      border-radius: 10px;
+      padding: 14px 16px;
+      font-family: 'Courier New', monospace;
+      font-size: 20px;
+      font-weight: bold;
+      color: #1e3c72;
+      word-break: break-all;
+      min-height: 52px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      margin-bottom: 16px;
+    }
+    .strength {
+      height: 8px;
+      border-radius: 4px;
+      background: #e0e0e0;
+      margin-bottom: 20px;
+      overflow: hidden;
+    }
+    .strength-bar {
+      height: 100%;
+      width: 0;
+      border-radius: 4px;
+      transition: width 0.3s, background 0.3s;
+    }
+    .row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+      font-size: 15px;
+      color: #333;
+    }
+    input[type="range"] { width: 55%; accent-color: #2a5298; }
+    input[type="checkbox"] { width: 18px; height: 18px; accent-color: #2a5298; }
+    .length-val { font-weight: bold; color: #2a5298; min-width: 30px; text-align: right; }
+    .buttons { display: flex; gap: 10px; margin-top: 20px; }
+    button {
+      flex: 1;
+      padding: 12px;
+      border: none;
+      border-radius: 10px;
+      font-size: 15px;
+      font-weight: bold;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+    .btn-gen { background: #2a5298; color: #fff; }
+    .btn-gen:hover { background: #1e3c72; }
+    .btn-copy { background: #e8eefb; color: #2a5298; }
+    .btn-copy:hover { background: #d5e0f7; }
+    .copied { font-size: 13px; color: #2e7d32; text-align: center; margin-top: 8px; height: 16px; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>🔐 Генератор надёжных паролей</h1>
+
+    <div class="output" id="password">Нажмите «Сгенерировать»</div>
+    <div class="strength"><div class="strength-bar" id="strengthBar"></div></div>
+
+    <div class="row">
+      <span>Длина пароля</span>
+      <input type="range" id="length" min="6" max="32" value="16">
+      <span class="length-val" id="lengthVal">16</span>
+    </div>
+
+    <div class="row">
+      <span>Заглавные буквы (A–Z)</span>
+      <input type="checkbox" id="upper" checked>
+    </div>
+    <div class="row">
+      <span>Строчные буквы (a–z)</span>
+      <input type="checkbox" id="lower" checked>
+    </div>
+    <div class="row">
+      <span>Цифры (0–9)</span>
+      <input type="checkbox" id="numbers" checked>
+    </div>
+    <div class="row">
+      <span>Спецсимволы (!@#$...)</span>
+      <input type="checkbox" id="symbols" checked>
+    </div>
+
+    <div class="buttons">
+      <button class="btn-gen" onclick="generate()">Сгенерировать</button>
+      <button class="btn-copy" onclick="copyPass()">Копировать</button>
+    </div>
+    <div class="copied" id="copied"></div>
+  </div>
+
+  <script>
+    const lenSlider = document.getElementById('length');
+    const lenVal = document.getElementById('lengthVal');
+    const passEl = document.getElementById('password');
+    const bar = document.getElementById('strengthBar');
+    const copiedEl = document.getElementById('copied');
+
+    lenSlider.oninput = () => { lenVal.textContent = lenSlider.value; };
+
+    function generate() {
+      const len = +lenSlider.value;
+      let pool = '';
+      if (document.getElementById('upper').checked)   pool += 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+      if (document.getElementById('lower').checked)   pool += 'abcdefghijklmnopqrstuvwxyz';
+      if (document.getElementById('numbers').checked) pool += '0123456789';
+      if (document.getElementById('symbols').checked) pool += '!@#$%^&*()_+[]{}|;:,.<>?';
+
+      if (!pool) {
+        passEl.textContent = 'Выберите хотя бы один тип символов!';
+        bar.style.width = '0';
+        return;
+      }
+
+      let pass = '';
+      const arr = new Uint32Array(len);
+      crypto.getRandomValues(arr);
+      for (let i = 0; i < len; i++) {
+        pass += pool[arr[i] % pool.length];
+      }
+      passEl.textContent = pass;
+
+      // Оценка надёжности
+      let score = 0;
+      if (len >= 8) score++;
+      if (len >= 12) score++;
+      if (len >= 16) score++;
+      if (document.getElementById('upper').checked && document.getElementById('lower').checked) score++;
+      if (document.getElementById('numbers').checked) score++;
+      if (document.getElementById('symbols').checked) score++;
+
+      const pct = Math.min(100, (score / 6) * 100);
+      bar.style.width = pct + '%';
+      bar.style.background = pct < 40 ? '#e53935' : pct < 70 ? '#fb8c00' : '#43a047';
+
+      copiedEl.textContent = '';
+    }
+
+    function copyPass() {
+      const text = passEl.textContent;
+      if (!text || text.startsWith('Нажмите') || text.startsWith('Выберите')) return;
+      navigator.clipboard.writeText(text).then(() => {
+        copiedEl.textContent = '✅ Пароль скопирован!';
+        setTimeout(() => copiedEl.textContent = '', 2000);
+      });
+    }
+
+    // Сгенерировать при загрузке
+    generate();
+  </script>
+</body>
+</html>
